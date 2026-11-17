@@ -105,13 +105,17 @@ def _iso(value: date) -> str:
 
 
 def _build_partner_names(rng: np.random.Generator, count: int) -> list[str]:
-    """Generate distinct fabricated legal names from the local word pools."""
+    """Generate distinct fabricated base names from the local word pools.
+
+    Uniqueness is enforced on the base name (adjective + noun) rather than the
+    full name, so two suffix variants of the same base cannot masquerade as two
+    independent partners. Only deliberately seeded pairs share a base.
+    """
     names: set[str] = set()
     while len(names) < count:
         adjective = _ADJECTIVES[int(rng.integers(0, len(_ADJECTIVES)))]
         noun = _NOUNS[int(rng.integers(0, len(_NOUNS)))]
-        suffix = _SUFFIXES[int(rng.integers(0, len(_SUFFIXES)))]
-        names.add(f"{adjective} {noun} {suffix}")
+        names.add(f"{adjective} {noun}")
     return sorted(names)
 
 
@@ -200,16 +204,8 @@ def generate_dataset(settings: Settings) -> dict[str, pd.DataFrame]:
     analysis = date.fromisoformat(settings.analysis_date)
     n = settings.n_partners
 
-    partner_names = _build_partner_names(rng, n)
+    base_names = _build_partner_names(rng, n)
     suffix_variants = ("Telecom LLC", "Communications Inc.", "Wireless Corp.", "Networks Ltd.")
-    base_names: list[str] = []
-    for name in partner_names:
-        for suffix in suffix_variants:
-            if name.endswith(suffix):
-                base_names.append(name[: -len(suffix)].strip())
-                break
-        else:
-            base_names.append(name)
 
     # Disjoint duplicate pairs. Both rows share a tax id and normalise to the
     # same name (the only difference is punctuation in the legal suffix), which
@@ -333,15 +329,17 @@ def generate_dataset(settings: Settings) -> dict[str, pd.DataFrame]:
         for doc_type in REQUIRED_DOC_TYPES:
             submitted = onboarded + timedelta(days=int(rng.integers(0, 31)))
             expiry: date | None = None
-            if doc_type in DOC_TYPES_WITH_EXPIRY:
-                expiry = submitted + timedelta(days=int(rng.integers(365, 731)))
             is_missing = rng.random() < settings.missing_doc_rate
             is_illegible = (not is_missing) and rng.random() < settings.illegible_doc_rate
             expired = False
-            if expiry is not None and not is_missing and not is_illegible:
-                if rng.random() < settings.expired_doc_rate:
+            if doc_type in DOC_TYPES_WITH_EXPIRY:
+                # Only seeded documents may lapse; ordinary documents are issued
+                # with a healthy future expiry so ground truth stays exact.
+                if not is_missing and not is_illegible and rng.random() < settings.expired_doc_rate:
                     expiry = analysis - timedelta(days=int(rng.integers(1, 400)))
                     expired = True
+                else:
+                    expiry = analysis + timedelta(days=int(rng.integers(120, 900)))
 
             raw_name = legal_name
             mismatch_doc = False
