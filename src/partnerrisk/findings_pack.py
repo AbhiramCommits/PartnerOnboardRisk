@@ -202,6 +202,7 @@ def _flatten_metrics(metrics: dict[str, Any]) -> list[tuple[str, Any]]:
     rows: list[tuple[str, Any]] = []
 
     def walk(prefix: str, value: Any) -> None:
+        """Recurse through nested dictionaries, flattening leaves into rows."""
         if isinstance(value, dict):
             for nested_key, nested_value in value.items():
                 walk(f"{prefix}.{nested_key}" if prefix else str(nested_key), nested_value)
@@ -387,9 +388,11 @@ def build_exec_slides(settings: Settings) -> Path:
     blank = presentation.slide_layouts[6]
 
     def text_box(slide: Any, left: float, top: float, width: float, height: float) -> Any:
+        """Add a positioned, word-wrapped text box to a slide."""
         return slide.shapes.add_textbox(Inches(left), Inches(top), Inches(width), Inches(height))
 
     def add_bullets(slide: Any, lines: list[str], top: float = 1.6, size: int = 16) -> None:
+        """Render lines as a bulleted text frame on the slide."""
         box = text_box(slide, 0.7, top, 12.0, 5.4)
         frame = box.text_frame
         frame.word_wrap = True
