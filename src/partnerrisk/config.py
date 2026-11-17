@@ -141,7 +141,7 @@ class Settings:
     manual_minutes_per_duplicate_check: float = 10.0
     manual_minutes_per_sod_check: float = 6.0
     manual_productive_hours_per_day: float = 6.0
-    manual_false_positive_rate: float = 0.08  # share of clean sampled partners queried
+    manual_false_positive_rate: float = 0.15  # share of sampled partners raising a false query
 
     # Per-check human detection rates: a reviewer catches this share of seeded
     # failures *inside* the sample. Also stated assumptions.
