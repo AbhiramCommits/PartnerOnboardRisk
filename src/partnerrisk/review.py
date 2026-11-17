@@ -419,16 +419,16 @@ def write_exception_queue(routed_df: pd.DataFrame, settings: Settings) -> pd.Dat
         by=["priority", "confidence", "partner_id", "doc_id"], ascending=[True, True, True, True]
     )
     columns = [
-        "priority",
         "partner_id",
         "doc_id",
-        "doc_type",
         "issue",
         "evidence",
         "confidence",
         "suggested_action",
         "reviewer_decision",
         "reviewer_notes",
+        "priority",
+        "doc_type",
         "partner_legal_name",
     ]
     if queue.empty:
