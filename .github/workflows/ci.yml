@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: python -m pip install --upgrade pip && pip install -r requirements.txt
+
+      - name: Lint
+        run: ruff check .
+
+      - name: Test with coverage
+        run: pytest -q --cov=src/partnerrisk --cov-report=term-missing
+
+      - name: Pipeline smoke test (offline stub extractor)
+        run: python scripts/run_pipeline.py --fresh
+
+      - name: Build findings pack
+        run: python scripts/build_findings_pack.py
+
+      - name: Upload impact metrics
+        uses: actions/upload-artifact@v4
+        with:
+          name: partnerrisk-impact-metrics
+          path: out/impact_metrics.json
+
+      - name: Upload findings workbook
+        uses: actions/upload-artifact@v4
+        with:
+          name: partnerrisk-findings-pack
+          path: out/findings_pack.xlsx
