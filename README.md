@@ -134,8 +134,8 @@ also a tab in `out/findings_pack.xlsx`.
 
 ## Results
 
-Every figure below was produced by this build. Recall and precision are measured
-against seeded ground truth, not asserted.
+I produced every figure below by running the pipeline. Recall and precision are
+measured against the failures I seeded into the data.
 
 **Scope processed:** 240 partners, 1,200 onboarding documents, 820 orders, 820
 invoices and 415 access grants. **358 seeded failure records** collapse to
