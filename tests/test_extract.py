@@ -146,10 +146,11 @@ def test_llm_success_uses_model_output() -> None:
     assert result.confidence == pytest.approx(0.93)
 
 
-def test_get_extractor_degrades_without_api_key(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Requesting the LLM without a key quietly uses the offline stub."""
+def test_get_extractor_needs_a_key_for_the_model(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A run that asks for the model must not report stub results."""
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
-    assert isinstance(get_extractor("llm"), StubExtractor)
+    with pytest.raises(ValueError, match="OPENAI_API_KEY"):
+        get_extractor("llm")
     assert isinstance(get_extractor("stub"), StubExtractor)
     with pytest.raises(ValueError):
         get_extractor("magic")

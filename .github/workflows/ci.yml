@@ -29,6 +29,9 @@ jobs:
       - name: Pipeline smoke test (offline stub extractor)
         run: python scripts/run_pipeline.py --fresh
 
+      - name: Impact figures are the committed ones
+        run: diff out/impact_metrics.json results/impact_metrics.json
+
       - name: Build findings pack
         run: python scripts/build_findings_pack.py
 

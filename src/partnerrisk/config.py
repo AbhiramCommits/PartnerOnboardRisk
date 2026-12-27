@@ -179,7 +179,7 @@ class Settings:
     # ------------------------------------------------------------------
     # Optional LLM extraction. Only used with ``--extractor llm`` and a key.
     # ------------------------------------------------------------------
-    llm_model: str = "gpt-4o-mini"
+    llm_model: str = "gpt-4o-mini"  # OPENAI_MODEL in the environment wins
     llm_max_retries: int = 2
 
     @property
