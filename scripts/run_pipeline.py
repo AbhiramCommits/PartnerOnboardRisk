@@ -40,7 +40,7 @@ def main(argv: list[str] | None = None) -> int:
         "--extractor",
         choices=["stub", "llm"],
         default="stub",
-        help="Extraction engine; llm requires OPENAI_API_KEY and falls back to stub",
+        help="Extraction engine; llm needs OPENAI_API_KEY; the stub reads what the model fails on",
     )
     parser.add_argument(
         "--fresh",

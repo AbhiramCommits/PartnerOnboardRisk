@@ -66,7 +66,7 @@ def main(argv: list[str] | None = None) -> int:
         "--extractor",
         choices=["stub", "llm"],
         default="stub",
-        help="Extraction engine; llm requires OPENAI_API_KEY (falls back to stub)",
+        help="Extraction engine; llm needs OPENAI_API_KEY; the stub reads what the model fails on",
     )
     parser.add_argument("--fresh", action="store_true", help="Regenerate the synthetic dataset")
     parser.add_argument("--verbose", action="store_true", help="Enable debug logging")

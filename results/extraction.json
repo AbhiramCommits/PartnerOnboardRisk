@@ -1,0 +1,142 @@
+{
+  "model": "deepseek-flash",
+  "measured_on": "2026-12-27",
+  "documents": 1200,
+  "readable": 1032,
+  "sets": {
+    "Generated documents": {
+      "stub": {
+        "legal_name": {
+          "right": 1032,
+          "of": 1032,
+          "rate": 1.0
+        },
+        "tax_id": {
+          "right": 1032,
+          "of": 1032,
+          "rate": 1.0
+        },
+        "expiry_date": {
+          "right": 621,
+          "of": 621,
+          "rate": 1.0
+        },
+        "signature": {
+          "right": 419,
+          "of": 419,
+          "rate": 1.0
+        },
+        "unreadable_with_invented_values": 0,
+        "unreadable": 26,
+        "name_mismatch": {
+          "real": 24,
+          "found": 24,
+          "false_alarms": 0
+        },
+        "sent_to_review": 93,
+        "read_by_stub_after_model_failed": 0
+      },
+      "llm": {
+        "legal_name": {
+          "right": 1032,
+          "of": 1032,
+          "rate": 1.0
+        },
+        "tax_id": {
+          "right": 1032,
+          "of": 1032,
+          "rate": 1.0
+        },
+        "expiry_date": {
+          "right": 621,
+          "of": 621,
+          "rate": 1.0
+        },
+        "signature": {
+          "right": 419,
+          "of": 419,
+          "rate": 1.0
+        },
+        "unreadable_with_invented_values": 0,
+        "unreadable": 26,
+        "name_mismatch": {
+          "real": 24,
+          "found": 24,
+          "false_alarms": 0
+        },
+        "sent_to_review": 101,
+        "read_by_stub_after_model_failed": 0,
+        "model_calls": 1058,
+        "median_seconds": 0.59,
+        "usd_per_1000_documents": 0.0628
+      }
+    },
+    "Reworded documents": {
+      "stub": {
+        "legal_name": {
+          "right": 0,
+          "of": 1032,
+          "rate": 0.0
+        },
+        "tax_id": {
+          "right": 0,
+          "of": 1032,
+          "rate": 0.0
+        },
+        "expiry_date": {
+          "right": 0,
+          "of": 621,
+          "rate": 0.0
+        },
+        "signature": {
+          "right": 40,
+          "of": 419,
+          "rate": 0.0955
+        },
+        "unreadable_with_invented_values": 0,
+        "unreadable": 26,
+        "name_mismatch": {
+          "real": 24,
+          "found": 0,
+          "false_alarms": 0
+        },
+        "sent_to_review": 1058,
+        "read_by_stub_after_model_failed": 0
+      },
+      "llm": {
+        "legal_name": {
+          "right": 1032,
+          "of": 1032,
+          "rate": 1.0
+        },
+        "tax_id": {
+          "right": 1032,
+          "of": 1032,
+          "rate": 1.0
+        },
+        "expiry_date": {
+          "right": 621,
+          "of": 621,
+          "rate": 1.0
+        },
+        "signature": {
+          "right": 417,
+          "of": 419,
+          "rate": 0.9952
+        },
+        "unreadable_with_invented_values": 0,
+        "unreadable": 26,
+        "name_mismatch": {
+          "real": 24,
+          "found": 24,
+          "false_alarms": 0
+        },
+        "sent_to_review": 246,
+        "read_by_stub_after_model_failed": 0,
+        "model_calls": 1058,
+        "median_seconds": 0.61,
+        "usd_per_1000_documents": 0.0559
+      }
+    }
+  }
+}

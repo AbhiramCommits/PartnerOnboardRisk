@@ -12,7 +12,9 @@ import json
 import logging
 import os
 import re
-from collections.abc import Mapping
+import time
+from collections.abc import Callable, Mapping
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass
 from typing import Any, Protocol
 
@@ -40,7 +42,10 @@ _LLM_SYSTEM_PROMPT = (
     "Return ONLY a JSON object with exactly these keys: "
     '{"legal_name": string, "tax_id": string, "expiry_date": string or null, '
     '"signature_present": boolean, "confidence": number between 0 and 1}. '
-    "Copy values verbatim from the document. Never invent a value; use an empty "
+    "legal_name is the partner the document is about, not the carrier, bank or "
+    "insurance agency. Copy the name and tax id exactly. Write expiry_date as "
+    "YYYY-MM-DD. signature_present is about the partner's side; a blank line is "
+    "not a signature. Never invent a value; use an empty "
     "string when the document does not contain it. Confidence below 0.8 means a "
     "human should review the extraction."
 )
@@ -195,6 +200,7 @@ class LLMExtractor:
         settings: Settings | None = None,
         client: Any | None = None,
         fallback: Extractor | None = None,
+        on_call: Callable[[dict[str, float]], None] | None = None,
     ) -> None:
         """Create the extractor.
 
@@ -202,8 +208,17 @@ class LLMExtractor:
             settings: Model name and retry count; defaults are used when omitted.
             client: Pre-built OpenAI-compatible client (tests inject a fake).
             fallback: Extractor used on any error; defaults to :class:`StubExtractor`.
+            on_call: Receives the time and token counts of every model call.
         """
         self.settings = settings or get_settings()
+        self.model = os.environ.get("OPENAI_MODEL") or self.settings.llm_model
+        self._on_call = on_call
+        # DeepSeek thinks by default, which copying a few fields does not need.
+        self._options: dict[str, Any] = (
+            {"extra_body": {"thinking": {"type": "disabled"}}}
+            if self.model.startswith("deepseek")
+            else {}
+        )
         self.fallback = fallback or StubExtractor()
         if client is not None:
             self._client = client
@@ -216,8 +231,10 @@ class LLMExtractor:
 
     def _call_model(self, doc: Mapping[str, Any]) -> dict[str, Any]:
         """Make one chat-completion call and return the parsed JSON payload."""
+        started = time.perf_counter()
         response = self._client.chat.completions.create(
-            model=self.settings.llm_model,
+            **self._options,
+            model=self.model,
             temperature=0,
             response_format={"type": "json_object"},
             messages=[
@@ -232,6 +249,17 @@ class LLMExtractor:
                 },
             ],
         )
+        if self._on_call is not None:
+            usage = response.usage
+            details = usage.prompt_tokens_details
+            self._on_call(
+                {
+                    "seconds": time.perf_counter() - started,
+                    "input": usage.prompt_tokens,
+                    "cached": (details.cached_tokens if details else 0) or 0,
+                    "output": usage.completion_tokens,
+                }
+            )
         content = response.choices[0].message.content
         data = json.loads(content)
         if not isinstance(data, dict):
@@ -243,6 +271,10 @@ class LLMExtractor:
 
     def extract(self, doc: Mapping[str, Any]) -> ExtractionResult:
         """Extract with the model; fall back to the stub after retries fail."""
+        if not str(doc.get("raw_text") or "").strip():
+            result = self.fallback.extract(doc)
+            result.extractor_name = "no_document"
+            return result
         last_error: Exception | None = None
         for attempt in range(self.settings.llm_max_retries + 1):
             try:
@@ -257,7 +289,7 @@ class LLMExtractor:
                     extracted_expiry_date=(
                         str(data["expiry_date"]).strip() if data.get("expiry_date") else None
                     ),
-                    signature_present=bool(data.get("signature_present", False)),
+                    signature_present=data.get("signature_present") is True,
                     confidence=round(max(0.0, min(1.0, confidence)), 2),
                     extractor_name=self.name,
                     notes="extracted by LLM (temperature=0)",
@@ -279,7 +311,7 @@ class LLMExtractor:
 
 
 def get_extractor(name: str = "stub", settings: Settings | None = None) -> Extractor:
-    """Return the requested extractor, degrading safely when misconfigured.
+    """Return the requested extractor.
 
     Args:
         name: ``stub`` (default) or ``llm``.
@@ -289,14 +321,13 @@ def get_extractor(name: str = "stub", settings: Settings | None = None) -> Extra
         An extractor instance.
 
     Raises:
-        ValueError: If an unknown extractor name is requested.
+        ValueError: For an unknown name, or for ``llm`` without an API key.
     """
     if name == "stub":
         return StubExtractor()
     if name == "llm":
         if not os.environ.get("OPENAI_API_KEY"):
-            logger.warning("OPENAI_API_KEY is not set; using the offline stub extractor")
-            return StubExtractor()
+            raise ValueError("OPENAI_API_KEY is not set; use --extractor stub to run offline")
         return LLMExtractor(settings=settings)
     raise ValueError(f"unknown extractor: {name}")
 
@@ -308,8 +339,11 @@ def extract_all(docs_df: pd.DataFrame, extractor: Extractor) -> pd.DataFrame:
     cite the exact source text without re-reading the warehouse.
     """
     rows: list[dict[str, Any]] = []
-    for doc in docs_df.to_dict(orient="records"):
-        result = extractor.extract(doc)
+    docs = docs_df.to_dict(orient="records")
+    # Model calls mostly wait for the network. The openai client is thread-safe.
+    with ThreadPoolExecutor(32 if isinstance(extractor, LLMExtractor) else 1) as pool:
+        results = list(pool.map(extractor.extract, docs))
+    for doc, result in zip(docs, results, strict=True):
         row = asdict(result)
         row["file_state"] = doc.get("file_state")
         row["source_excerpt"] = str(doc.get("raw_text") or "")[:240]
@@ -330,6 +364,9 @@ def extract_all(docs_df: pd.DataFrame, extractor: Extractor) -> pd.DataFrame:
         "source_excerpt",
     ]
     frame = pd.DataFrame(rows, columns=columns)
+    fallbacks = int((frame["extractor_name"] == "stub_fallback").sum())
+    if fallbacks:
+        logger.warning("the model failed on %d documents; the stub read them", fallbacks)
     logger.info(
         "extracted %d documents with %s; mean confidence %.3f",
         len(frame),
